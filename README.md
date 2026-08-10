@@ -1,4 +1,4 @@
-# farmbot-ros2-jazzy
+# Farmbot ROS2 Jazzy
 
 A ROS 2 Jazzy digital twin of the [FarmBot Genesis](https://genesis.farm.bot) —
 an open-source Cartesian precision-agriculture robot — built from the
