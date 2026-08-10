@@ -2,20 +2,19 @@
 
 **Author:** Sathvik · **Target:** ROS 2 Jazzy / Ubuntu 24.04 / Gazebo Sim 8 (Harmonic)
 
-This is the single technical reference for the repository: what it does, how each
-piece works, why the non-obvious decisions were made, and what has actually been
-verified versus what is still assumed.
+This is my technical reference for the repository: what it does, how each piece works, why I
+made the non-obvious decisions I made, and what I've actually verified versus what I'm still
+assuming.
 
-Every factual claim here was checked against the source at the time of writing.
-Where behaviour was measured, the measurement is given.
+I checked every factual claim here against the source when I wrote it, and gave the actual
+measurement wherever I'd measured something rather than just describing it.
 
-> **Verification status (2026-08-10):** this document describes the full
-> intended design, including pieces that are implemented but have not been
-> re-confirmed against a live run recently — those are marked as such
-> wherever relevant, and §14 (Known limitations) lists every currently
-> unresolved issue plainly. For a short, strictly "verified working only"
-> summary, see the top-level `README.md` instead — this document is the
-> detailed reference, not the trust boundary.
+> **Verification status (2026-08-10):** this document covers the full intended design, including
+> pieces that are implemented but that I haven't re-confirmed against a live run recently — I've
+> marked those wherever relevant, and §14 (Known limitations) is where I keep an honest running
+> list of everything still unresolved. If you want the short, strictly "verified working only"
+> version, see the top-level `README.md` — this document is the detailed reference, not the
+> trust boundary.
 
 ---
 
@@ -216,7 +215,7 @@ rigid structure from overshooting its rail/beam or clipping through the
 bed — the override kept rigidly carrying the *entire* mesh along with the
 now-relocated frame, and the far (CAD-snapshot) end of the mesh visibly
 stretched/poked out past where it used to connect, since the mesh shape
-itself has no idea the frame moved. This is confirmed directly: after
+itself has no idea the frame moved. I checked this directly: after
 reverting, `y_axis_link`'s own collision bounding box — computed from
 exactly the visual geometry now attached to it — shrank from
 1.2 m × 0.196 m to 0.202 m × 0.16 m once the two stretched Y-cables came
@@ -301,11 +300,11 @@ link, instead of being added directly as one of that axis link's own many
 visuals.** RViz's `RobotModel` display only actually applies the *first*
 `<visual>`'s `<material>` to an entire `<link>` — every other visual in that
 same link renders using that first color regardless of its own `<material>`
-tag (confirmed directly: a test link with red/green/blue box visuals renders
-all three red; every axis link's *entire* mesh set was rendering as a flat
-shade of grey that exactly matched its own alphabetically-first part's
+tag (I checked this with a test link carrying red/green/blue box visuals, and
+all three rendered red; every axis link's *entire* mesh set was rendering as a
+flat shade of grey that exactly matched its own alphabetically-first part's
 color). Consolidating ~112–575 parts onto each of 4 links, as the model did
-before this was diagnosed, silently discarded every color but four. Giving
+before I diagnosed this, silently discarded every color but four. Giving
 each part its own link is the same fix `onshape-to-robot`'s own
 `useFixedLinks` option already applies at the CAD-export stage, for the same
 reason — it's a standard workaround for this class of renderer limitation,
@@ -447,9 +446,9 @@ the URDF's `<ros2_control>` block (a `<param>` there is silently ignored);
 it must be set under a top-level `gz_ros_control:` key in the YAML file
 already referenced by the URDF's `<gazebo><plugin><parameters>` tag — a
 separate ROS node name from `controller_manager`, despite loading in the
-same process, confirmed directly by the log line `[gz_ros_control]: The
-position_proportional_gain has been set to: 0.1` not changing until the
-parameter was moved to the correct node namespace.
+same process — I only confirmed this by watching the log line
+`[gz_ros_control]: The position_proportional_gain has been set to: 0.1`
+refuse to change until I moved the parameter to the correct node namespace.
 
 The default of `0.1` left every joint on this robot completely unresponsive
 to position commands against live physics — not just slow, zero measurable
@@ -535,9 +534,9 @@ Four text-level transforms are applied to the URDF before any node sees it:
    `<joint type="fixed">` from it to `base_link`. Without this, `base_link`
    (the URDF root) has no parent joint at all, and Gazebo/SDF gives an
    unanchored root link a free 6-DOF body relative to the world — gravity
-   then applies to it like any other dynamic body. Confirmed directly: `gz
-   model -m farmbot_genesis -p`, queried twice a few seconds apart during a
-   live session, showed the whole model's world-frame pose actively
+   then applies to it like any other dynamic body. I confirmed this myself:
+   running `gz model -m farmbot_genesis -p` twice a few seconds apart during a
+   live session showed the whole model's world-frame pose actively
    drifting and tumbling (translation *and* rotation both changing), and
    every position command sent to the teleop position controllers was
    completely unresponsive — 0.0 measured joint movement over 35+ seconds
@@ -714,7 +713,7 @@ never spawns `gantry_controller` and MoveIt's action server does not exist.
 `robot_state_publisher` and world transform, leaving exactly one of each, and
 follows the simulation clock.
 
-Verified: OMPL `RRTConnect` and Pilz `PTP` both plan and execute against DART,
+I checked this myself: OMPL `RRTConnect` and Pilz `PTP` both plan and execute against DART,
 landing on target and traversing 400 and 250 distinct intermediate positions
 respectively — a real physics ramp, not a mock snap.
 
@@ -799,15 +798,15 @@ The image installs every apt package the launch files need up front and
 guarantees a **space-free workspace path** inside the container:
 `resource_retriever` hands mesh `file://` URIs straight to libcurl, which rejects
 unencoded spaces — and this repository's own parent directory contains one.
-Verified directly: every `docker build`/`docker compose up`/`docker compose run`
-command in this section was run from a path containing a space, and none of
+I ran every `docker build`/`docker compose up`/`docker compose run`
+command in this section from a path containing a space myself, and none of
 them cared.
 
 `docker-compose.yml` also mounts `/dev/dri` — the host's GPU render device.
 Without it, RViz still opens a window on the host display (X11 forwarding
 alone is enough for that), but every frame fails to render: Mesa logs
 `Failed to query drm device` / `failed to load driver`, and the window stays
-blank black instead of showing the model. Confirmed directly: the exact same
+blank black instead of showing the model. I checked both sides of this: the exact same
 `docker compose up` with `/dev/dri` unmounted reproduces the blank window;
 mounting it restores `OpenGl version: 4.6` and full rendering. Irrelevant on
 an NVIDIA host using the proprietary driver (use the
@@ -924,14 +923,14 @@ uses a hardcoded apt list — both must agree.
     CAD mesh detail.** It reuses whichever `robot_description`
     `gz_sim.launch.py`'s own `robot_state_publisher` already published —
     which is always the box-simplified one (§7), since that's the only
-    description a live Gazebo session has on `/robot_description`. A fix
+    description a live Gazebo session has on `/robot_description`. I tried a fix
     (a second `robot_state_publisher` publishing full detail on a
     dedicated topic, with `joint_states` remapped away so it never
-    touches `/tf`) was attempted and reverted: it registered as a genuine
+    touches `/tf`) and ended up reverting it: it registered as a genuine
     `/tf` publisher despite the remap (`ros2 topic info /tf --verbose`)
     and reproduced the exact `Detected jump back in time` TF-conflict
-    storm this whole pattern exists to avoid — confirmed live, though not
-    reproduced by the fix's own isolated testing beforehand. Standalone
+    storm this whole pattern exists to avoid — I only caught that live,
+    my own isolated testing of the fix beforehand hadn't reproduced it. Standalone
     mode (`display.launch.py` with no `viewer_only`) is unaffected and
     always shows full detail; the workaround for now is to jog via
     `teleop_keyboard.py`/direct topic commands and read state off
@@ -943,22 +942,23 @@ uses a hardcoded apt list — both must agree.
     (within 0.001 m) with `gz_ros_control`'s `position_proportional_gain:
     100.0` (§6.2.1), but Z — the one gravity-loaded, vertical axis — sustains
     a large, undamped swing (roughly -0.22 to -0.37 for a -0.20 target) with
-    no sign of settling after 50+ seconds. Lowering the gain to 20 and
-    separately raising Z's effort limit 10x (500→5000) were both tried live
-    and neither fixed it, meaning this isn't simple gain/effort tuning — the
-    root cause (likely in how `GazeboSimSystem`'s velocity-command formula
-    interacts with gravity and the joint's declared velocity limit) hasn't
-    been isolated. `gantry_controller` (the `JointTrajectoryController` used
-    by MoveIt in Sessions 6–7) is a separate code path and is not confirmed
-    to have the same problem — check Z's behavior there independently rather
-    than assuming this carries over. Direct per-axis teleop control of Z via
-    `x/y/z_axis_position_controller` should be considered non-functional
-    until this is fixed.
-12. **Trajectory-mode MoveIt planning (`moveit_planning_execution.launch.py
-    attach_to_sim:=true`) was not verified end-to-end against live physics —
-    stopped partway through QA on 2026-08-10 (no real-robot validation path
-    exists on the dev laptop, and each layer uncovered needed its own fix).
-    Three separate, confirmed-live issues, none fixed yet:**
+    no sign of settling after 50+ seconds. I tried lowering the gain to 20
+    and separately raising Z's effort limit 10x (500→5000), live, and neither
+    fixed it — so this isn't simple gain/effort tuning. I haven't isolated
+    the root cause yet, though my guess is it's somewhere in how
+    `GazeboSimSystem`'s velocity-command formula interacts with gravity and
+    the joint's declared velocity limit. `gantry_controller` (the
+    `JointTrajectoryController` MoveIt uses) is a separate code path and I
+    haven't confirmed whether it has the same problem — check Z's behavior
+    there independently rather than assuming this carries over. Until I fix
+    this, treat direct per-axis teleop control of Z via
+    `x/y/z_axis_position_controller` as non-functional.
+12. **I haven't verified trajectory-mode MoveIt planning
+    (`moveit_planning_execution.launch.py attach_to_sim:=true`) end-to-end
+    against live physics.** I stopped partway through QA on 2026-08-10 — no
+    real-robot validation path on my dev laptop, and every layer I dug into
+    needed its own fix. Three separate issues I confirmed live, none fixed
+    yet:**
     - Two nodes publish `/robot_description` (Gazebo's `robot_state_publisher`,
       box-simplified, and `move_group`, full 1115-link CAD detail). Both use
       `TRANSIENT_LOCAL` depth-1 QoS, so a late subscriber (RViz) only sees
@@ -966,15 +966,16 @@ uses a hardcoded apt list — both must agree.
       Gazebo's `robot_state_publisher` only publishes `/tf` for its own
       simplified link set, so the 1100+ extra links in the full-detail model
       have no resolvable transform: RViz's `RobotModel` display shows
-      `Status: Error` and renders as flat red collapsed geometry. Likely
-      cosmetic (MoveIt's planner uses its own in-memory model, not the RViz
-      render) but not confirmed, since planning itself failed first (below).
+      `Status: Error` and renders as flat red collapsed geometry. I think
+      this is cosmetic (MoveIt's planner uses its own in-memory model, not
+      the RViz render), but I haven't confirmed it since planning itself
+      failed first (below).
     - `farmbot_genesis_moveit_config`'s `moveit_planning_execution.launch.py`
       launches `rviz2` with no `-d <file>.rviz`, so `RobotModel` and the
-      `MotionPlanning` panel aren't present by default and must be added
-      manually every launch (`MotionPlanning` is an `rviz_common::Display`
-      plugin, not a Panel — it doesn't appear under "Panels → Add New Panel",
-      a real dead-end without knowing to check the Displays panel's own
+      `MotionPlanning` panel aren't present by default and I had to add
+      them manually every launch (`MotionPlanning` is an `rviz_common::Display`
+      plugin, not a Panel — it doesn't show up under "Panels → Add New Panel",
+      which tripped me up until I found it under the Displays panel's own
       "Add" button instead). A checked-in `config/moveit.rviz` would fix
       this.
     - RViz's MotionPlanning panel defaults to the `pilz_industrial_motion_
@@ -982,12 +983,12 @@ uses a hardcoded apt list — both must agree.
       click sends an empty planner ID, which Pilz rejects outright
       (`Cannot service planning request because planner ID '' does not
       exist`) since Pilz requires an explicit LIN/PTP/CIRC planner ID that
-      the default query never sets. Switching to `ompl` in the Context tab
-      was identified as the fix but not completed/verified.
+      the default query never sets. I think switching to `ompl` in the
+      Context tab is the fix, but I haven't completed or verified it.
 
-    Whether `z_axis_joint`'s Session 5 oscillation (item 11 above) carries
-    over into `gantry_controller`'s trajectory execution is **unknown** —
-    planning didn't succeed far enough to test it. Don't assume either way.
+    I don't know whether `z_axis_joint`'s oscillation from item 11 above
+    carries over into `gantry_controller`'s trajectory execution — planning
+    never got far enough for me to test it. Don't assume either way.
 
 ---
 

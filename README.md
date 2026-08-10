@@ -11,85 +11,73 @@ workspace gives the machine both.
 ![FarmBot Genesis full CAD model in RViz](docs/images/rviz_full_model.png)
 <p align="center"><em>Full CAD mesh detail rendered in RViz via <code>display.launch.py</code> — every part below is the manufacturer's real Onshape geometry, not a placeholder.</em></p>
 
-This README documents **only what has been independently verified working**
-on a live run. Everything else the codebase contains but that hasn't been
-re-verified this way is listed honestly under [Roadmap](#roadmap--not-yet-independently-verified),
-not claimed as done.
+I try to keep this README limited to what I've actually sat down and checked works on a live
+run, rather than what I think should work from reading the code. Anything I haven't gotten
+around to re-checking recently is listed honestly under
+[Roadmap](#roadmap--not-yet-independently-verified) instead of being claimed as done.
 
 ---
 
-## Verified working
+## What I've checked works
 
-Each item below was checked against a live, running system — not just
-"the code exists" — most recently on 2026-08-10 against a fresh clone.
+I went through each of these against a live, running system — not just "the code looks right" —
+most recently on 2026-08-10 against a fresh clone.
 
-- **CAD → URDF pipeline.** The manufacturer's 1,174-part Onshape assembly is
-  automatically consolidated into a 5-link / 3-DOF kinematic model by a
-  scripted, repeatable pipeline, keeping every original mesh for visual
-  fidelity. Covered by 20 unit tests (part classification + home-anchor
-  math) and confirmed to produce a URDF that passes `check_urdf`.
-- **Full native build and test suite.** `colcon build` + `colcon test` — 76
-  tests passing (classifier, kinematics, world-anchor fix, and the standard
-  `ament` lint set), confirmed on a fresh clone, not just the dev tree.
-- **RViz visualization, standalone.** `display.launch.py` — full CAD mesh
-  detail, `joint_state_publisher_gui` sliders move the model correctly.
-- **Gazebo physics simulation — X and Y axes.** `gz_sim.launch.py` (teleop
-  mode): the robot spawns at `(0,0,0)` and stays there (doesn't free-fall —
-  confirmed via repeated `gz model -p` pose checks); all 4 controllers come
-  up active; `/joint_states` publishes at ~100 Hz; the camera publishes at
-  10–15 Hz; the plant detector reports 0% coverage against the empty world
-  as expected. Commanding `x_axis_joint`/`y_axis_joint` to a target position
-  against **live physics** settles to within 0.001 m of target and holds.
-- **Keyboard teleop, clamp logic.** `teleop_keyboard.py`'s joint-limit
-  clamping matches the URDF's actual limits (verified by direct code/config
-  comparison).
+- **CAD → URDF pipeline.** The manufacturer's 1,174-part Onshape assembly gets automatically
+  consolidated into a 5-link / 3-DOF kinematic model by a scripted, repeatable pipeline, keeping
+  every original mesh for visual fidelity. 20 unit tests cover part classification and
+  home-anchor math, and the output URDF passes `check_urdf`.
+- **Full native build and test suite.** `colcon build` + `colcon test` — 76 tests passing
+  (classifier, kinematics, world-anchor fix, and the standard `ament` lint set), and I re-ran
+  this on a fresh clone, not just my dev tree.
+- **RViz visualization, standalone.** `display.launch.py` — full CAD mesh detail,
+  `joint_state_publisher_gui` sliders move the model correctly.
+- **Gazebo physics simulation — X and Y axes.** `gz_sim.launch.py` (teleop mode): the robot
+  spawns at `(0,0,0)` and actually stays there instead of free-falling (I checked this with
+  repeated `gz model -p` pose queries); all 4 controllers come up active; `/joint_states`
+  publishes at ~100 Hz; the camera publishes at 10–15 Hz; the plant detector reports 0% coverage
+  against the empty world, which is what I'd expect. Commanding `x_axis_joint`/`y_axis_joint` to
+  a target position against live physics settles to within 0.001 m and holds there.
+- **Keyboard teleop, clamp logic.** `teleop_keyboard.py`'s joint-limit clamping matches the
+  URDF's actual limits — I checked this by comparing the code against the config directly.
 
-## Known issue (not yet fixed)
+## Known issue (not fixed yet)
 
-- **`z_axis_joint` does not settle under live-physics position control.**
-  Commanding it to a target produces a sustained, undamped oscillation
-  (roughly ±0.15 m around the target) that doesn't decay even after 50+
-  seconds of continuous commanding. Confirmed live via direct
-  `/joint_states` sampling. Lowering the control gain and separately
-  raising the joint's effort limit were both tried and neither fixed it —
-  root cause not yet isolated. See `docs/DESIGN.md` §14 item 11 for the
-  full write-up. Until resolved, treat direct Z-axis position control as
-  non-functional; X and Y are unaffected.
+- **`z_axis_joint` won't settle under live-physics position control.** Commanding it to a target
+  produces a sustained, undamped oscillation (roughly ±0.15 m around the target) that doesn't
+  decay even after 50+ seconds of continuous commanding — I confirmed this live by sampling
+  `/joint_states` directly. I tried lowering the control gain and separately raising the joint's
+  effort limit, and neither fixed it. I haven't isolated the root cause yet. Full write-up in
+  `docs/DESIGN.md` §14 item 11. Until I get to the bottom of this, treat direct Z-axis position
+  control as non-functional — X and Y aren't affected.
 
 ---
 
-## Roadmap / not yet independently verified
+## Roadmap / not yet re-verified
 
-These exist in the codebase — they are not vaporware — but have not been
-re-confirmed working end-to-end during this verification pass, so they are
-not claimed as working above. Some were previously believed to work and
-turned out, on closer live testing, not to; see `docs/DESIGN.md` and
-`test/CHECKLIST.md` in the QA history for specifics.
+Everything here exists in the codebase — none of it's vaporware — but I haven't sat down and
+re-confirmed it working end-to-end recently, so I'm not claiming it works above. A couple of
+these I used to think worked and only found out otherwise on closer testing; see
+`docs/DESIGN.md` and `test/CHECKLIST.md` for the specifics.
 
-- **Docker build and run.** `Dockerfile`/`docker-compose.yml` exist and are
-  documented, but a fresh `docker build` / `docker compose up` has not been
-  re-run and confirmed in this pass.
-- **MoveIt 2 motion planning, trajectory mode against live physics.**
-  Attempted live on 2026-08-10 and stopped partway through after finding
-  three separate, concrete issues: RViz's `RobotModel` display errors out
-  because two nodes publish conflicting `/robot_description` content;
-  `moveit_planning_execution.launch.py`'s RViz has no default display
-  config, so the planning panel isn't present without manual setup; and
-  RViz's MotionPlanning panel defaults to the Pilz pipeline with no planner
-  ID set, which fails immediately rather than falling back to OMPL. None of
-  these are fixed yet. Whether the Z-axis oscillation above also affects
-  trajectory-mode execution is unknown.
-- **MoveIt 2 mock-hardware demo** (`demo.launch.py`, plan + execute with no
-  physics).
+- **Docker build and run.** `Dockerfile`/`docker-compose.yml` exist and are documented, but I
+  haven't re-run a fresh `docker build` / `docker compose up` in this pass.
+- **MoveIt 2 motion planning, trajectory mode against live physics.** I tried this live on
+  2026-08-10 and stopped partway through after running into three separate, concrete issues:
+  RViz's `RobotModel` display errors out because two nodes publish conflicting
+  `/robot_description` content; `moveit_planning_execution.launch.py`'s RViz has no default
+  display config, so the planning panel isn't there without manual setup; and RViz's
+  MotionPlanning panel defaults to the Pilz pipeline with no planner ID set, which fails
+  immediately instead of falling back to OMPL. None of these are fixed yet, and I don't know
+  whether the Z-axis oscillation above also shows up in trajectory-mode execution.
+- **MoveIt 2 mock-hardware demo** (`demo.launch.py`, plan + execute with no physics).
 - **Pilz industrial motion planner** (PTP/LIN/CIRC) execution.
 - **Planner benchmarking and coverage-path scripts**
   (`benchmark_planners.py`, `coverage_path.py`).
-- **CI pipeline** (`ci.yml`) — not re-confirmed green on a fresh push in
-  this pass.
-- **RViz `viewer_only` mode showing full mesh detail while attached to a
-  live Gazebo session.** It currently falls back to simplified collision
-  boxes; a fix was attempted and reverted after it caused a worse `/tf`
-  conflict. See `docs/DESIGN.md` §14 item 10.
+- **CI pipeline** (`ci.yml`) — haven't re-confirmed it's green on a fresh push recently.
+- **RViz `viewer_only` mode showing full mesh detail while attached to a live Gazebo session.**
+  It currently falls back to simplified collision boxes; I tried a fix and reverted it after it
+  caused a worse `/tf` conflict. See `docs/DESIGN.md` §14 item 10.
 
 ---
 
