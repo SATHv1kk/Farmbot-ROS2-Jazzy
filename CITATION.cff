@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+title: FarmBot Genesis ROS 2 Digital Twin
+message: >-
+  If you use this software or reference this work, please cite it
+  using the metadata from this file.
+type: software
+authors:
+  - given-names: Sathvik
+abstract: >-
+  A ROS 2 Jazzy / Gazebo digital twin of the FarmBot Genesis
+  precision-agriculture gantry robot, built from the manufacturer's
+  real 1,174-part Onshape CAD export. Includes a scripted CAD-to-URDF
+  consolidation pipeline, full ros2_control and Gazebo physics
+  integration, MoveIt 2 motion planning (OMPL and Pilz), and a
+  camera-based plant-detection node.
+keywords:
+  - ROS 2
+  - robotics
+  - digital twin
+  - precision agriculture
+  - Gazebo
+  - MoveIt
+  - simulation
+  - URDF
+  - FarmBot
+license: Apache-2.0
+repository-code: 'https://github.com/SATHv1kk/Farmbot-ROS2-Jazzy'
+references:
+  - type: software
+    title: FarmBot Genesis
+    authors:
+      - name: FarmBot Inc.
+    url: 'https://genesis.farm.bot'
+    notes: >-
+      Robot design and CAD, published under an open license. This
+      repository is an independent ROS 2 port built on top of that
+      CAD and is not affiliated with FarmBot Inc.
