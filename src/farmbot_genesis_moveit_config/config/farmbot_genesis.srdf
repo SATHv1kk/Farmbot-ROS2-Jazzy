@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot name="farmbot_genesis">
+  <virtual_joint name="virtual_joint" type="fixed" parent_frame="world" child_link="base_link"/>
+
+  <!-- Declared as a chain rather than three loose joints so the group has a
+       well-defined tip link: tool_link, the UTM mount where a seeder/
+       watering nozzle/soil probe actually attaches. That is the frame
+       Cartesian goals and RViz's interactive marker should refer to.
+       The chain still has exactly the same three prismatic DOF; joint_tool
+       between z_axis_link and tool_link is fixed. -->
+  <group name="gantry">
+    <chain base_link="base_link" tip_link="tool_link"/>
+  </group>
+
+  <!-- No <end_effector> is declared: an SRDF end-effector has to name a
+       *separate* group holding the gripper links, with the arm group as
+       its parent. Pointing one at "gantry" itself made move_group log
+       "Could not identify parent group for end-effector 'tool'" on every
+       start. The gantry carries interchangeable UTM tools, none of which
+       are modelled as actuated links, so there is no such group to name. -->
+
+  <!-- The consolidated axis links are permanently interlocked (wheels on
+       tracks, cable carriers spanning axes), so mesh-level self-collision
+       between them is always present by design and must be disabled. -->
+  <disable_collisions link1="supporting_infrastructure" link2="x_axis_link" reason="Adjacent"/>
+  <disable_collisions link1="supporting_infrastructure" link2="y_axis_link" reason="Default"/>
+  <disable_collisions link1="supporting_infrastructure" link2="z_axis_link" reason="Default"/>
+  <disable_collisions link1="x_axis_link" link2="y_axis_link" reason="Adjacent"/>
+  <disable_collisions link1="x_axis_link" link2="z_axis_link" reason="Default"/>
+  <disable_collisions link1="y_axis_link" link2="z_axis_link" reason="Adjacent"/>
+
+  <group_state name="home" group="gantry">
+    <joint name="x_axis_joint" value="0"/>
+    <joint name="y_axis_joint" value="0"/>
+    <joint name="z_axis_joint" value="0"/>
+  </group_state>
+</robot>

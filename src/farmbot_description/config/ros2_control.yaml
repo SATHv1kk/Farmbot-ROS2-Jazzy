@@ -1,0 +1,107 @@
+# gz_ros_control (the gz_ros2_control hardware plugin itself, a separate
+# ROS node name from controller_manager despite loading in the same
+# process) reads its own parameters here, not under controller_manager.
+# position_proportional_gain defaults to 0.1: velocity commanded to a
+# position-controlled joint is computed as
+# error * position_proportional_gain * controller_manager_update_rate
+# (confirmed against gz_ros2_control's own docs) -- with the default
+# gain and this file's update_rate of 100 Hz, that's already generous
+# in principle, but empirically the default left every joint completely
+# unresponsive to position commands against live physics (not just
+# slow -- zero measurable movement over 35+ seconds of continuous
+# commanding). An explicit, much higher gain fixed it.
+gz_ros_control:
+  ros__parameters:
+    position_proportional_gain: 100.0
+
+controller_manager:
+  ros__parameters:
+    update_rate: 100
+    use_sim_time: false
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    gantry_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    x_axis_position_controller:
+      type: position_controllers/JointGroupPositionController
+
+    y_axis_position_controller:
+      type: position_controllers/JointGroupPositionController
+
+    z_axis_position_controller:
+      type: position_controllers/JointGroupPositionController
+
+joint_state_broadcaster:
+  ros__parameters:
+    publish_rate: 50
+
+gantry_controller:
+  ros__parameters:
+    joints:
+      - x_axis_joint
+      - y_axis_joint
+      - z_axis_joint
+    # Position only, deliberately. Claiming position *and* velocity as
+    # command interfaces is ambiguous for gz_ros2_control's GazeboSimSystem
+    # -- it cannot drive a joint from two command interfaces at once, and
+    # the result against live physics was x_axis_joint never moving at all
+    # while y_axis_joint overshot its goal before settling. Mock hardware
+    # mirrors whatever is written back as state, so the same config looks
+    # fine there; only the physics path exposes it. JointTrajectoryController
+    # interpolates positions perfectly well from a position-only command
+    # interface. Velocity stays a *state* interface for feedback.
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+    state_publish_rate: 50.0
+    action_monitor_rate: 20.0
+    allow_partial_joints_goal: false
+    open_loop_control: false
+    constraints:
+      stopped_velocity_tolerance: 0.01
+      goal_time: 5.0
+      # Without a per-joint `goal` tolerance, JointTrajectoryController
+      # reports "Goal reached, success!" purely on running the trajectory
+      # to completion -- it declared success while x_axis_joint sat 0.4 m
+      # from its target. These make a failed execution actually fail.
+      x_axis_joint:
+        goal: 0.02
+      y_axis_joint:
+        goal: 0.02
+      z_axis_joint:
+        goal: 0.01
+
+x_axis_position_controller:
+  ros__parameters:
+    joints:
+      - x_axis_joint
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+
+y_axis_position_controller:
+  ros__parameters:
+    joints:
+      - y_axis_joint
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+
+z_axis_position_controller:
+  ros__parameters:
+    joints:
+      - z_axis_joint
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity

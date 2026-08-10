@@ -1,0 +1,21 @@
+pilz_industrial_motion_planner:
+  # Plugin name is pluginlib's "<package>/<class>" form -- the C++
+  # namespace spelling (pilz_industrial_motion_planner::CommandPlanner)
+  # is not what the plugin is registered under and fails to load.
+  planning_plugins:
+    - pilz_industrial_motion_planner/CommandPlanner
+  # Same Jazzy adapter renaming as ompl_planning.yaml. Pilz's own
+  # PTP/LIN/CIRC generators emit fully timed trajectories, so this
+  # pipeline deliberately has no AddTimeOptimalParameterization.
+  request_adapters:
+    - default_planning_request_adapters/ResolveConstraintFrames
+    - default_planning_request_adapters/ValidateWorkspaceBounds
+    - default_planning_request_adapters/CheckStartStateBounds
+    - default_planning_request_adapters/CheckStartStateCollision
+  response_adapters:
+    - default_planning_response_adapters/ValidateSolution
+    - default_planning_response_adapters/DisplayMotionPath
+  default_planner_config: PTP
+  capabilities: >-
+    pilz_industrial_motion_planner/MoveGroupSequenceAction
+    pilz_industrial_motion_planner/MoveGroupSequenceService
