@@ -8,6 +8,9 @@ plant detector.
 The manufacturer's software has no simulator and no ROS interface. This
 workspace gives the machine both.
 
+![FarmBot Genesis full CAD model in RViz](docs/images/rviz_full_model.png)
+<p align="center"><em>Full CAD mesh detail rendered in RViz via <code>display.launch.py</code> — every part below is the manufacturer's real Onshape geometry, not a placeholder.</em></p>
+
 This README documents **only what has been independently verified working**
 on a live run. Everything else the codebase contains but that hasn't been
 re-verified this way is listed honestly under [Roadmap](#roadmap--not-yet-independently-verified),
